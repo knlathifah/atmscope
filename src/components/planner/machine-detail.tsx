@@ -12,10 +12,11 @@ type Props = {
   walk: WalkMinutes;
   onWalk: (m: WalkMinutes) => void;
   reach: ReachState;
+  competitorsNearby: number;
   onClose: () => void;
 };
 
-export function MachineDetail({ machine, insight, medianTx, walk, onWalk, reach, onClose }: Props) {
+export function MachineDetail({ machine, insight, medianTx, walk, onWalk, reach, competitorsNearby, onClose }: Props) {
   const { t, num } = useI18n();
   const p = machine.properties;
 
@@ -55,11 +56,11 @@ export function MachineDetail({ machine, insight, medianTx, walk, onWalk, reach,
   ];
 
   return (
-    <section aria-labelledby="detail-title" className="border-b border-line bg-surface-2/50 p-6 lg:px-6">
+    <section aria-labelledby="detail-title" className="rounded-lg border border-accent bg-surface p-4">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted">{t.machine.label}</p>
-          <h2 id="detail-title" className="mt-2 font-display text-2xl font-semibold">
+          <h2 id="detail-title" className="mt-1 font-display text-xl font-semibold">
             {p.id}
           </h2>
           <p className="text-sm text-fg-2">
@@ -75,7 +76,7 @@ export function MachineDetail({ machine, insight, medianTx, walk, onWalk, reach,
         </button>
       </div>
 
-      <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line text-sm sm:grid-cols-3">
+      <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line text-sm">
         {stats.map(([k, v]) => (
           <div key={k} className="bg-surface p-3">
             <dt className="text-xs text-muted">{k}</dt>
@@ -84,7 +85,7 @@ export function MachineDetail({ machine, insight, medianTx, walk, onWalk, reach,
         ))}
       </dl>
 
-      <div className="mt-5">
+      <div className="mt-4">
         <p className="text-xs text-muted">{t.machine.recommendation}</p>
         <p className="mt-1 font-display text-lg font-semibold">
           <RecLabel rec={insight.recommendation} />
@@ -98,6 +99,10 @@ export function MachineDetail({ machine, insight, medianTx, walk, onWalk, reach,
         <p className="mt-3 text-sm text-fg-2">
           {fmt(t.machine.neighbours, { r: RULES.overlapRadiusM })}:{" "}
           <span className="font-mono text-fg">{insight.neighbours.length ? insight.neighbours.join(", ") : "0"}</span>
+        </p>
+        <p className="mt-1 text-sm text-fg-2">
+          {fmt(t.machine.competitors, { r: RULES.overlapRadiusM })}:{" "}
+          <span className="font-mono text-fg">{num(competitorsNearby)}</span>
         </p>
       </div>
 

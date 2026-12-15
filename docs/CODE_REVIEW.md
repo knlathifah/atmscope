@@ -21,6 +21,7 @@ Semua data adalah **data contoh** yang dibuat oleh `scripts/generate-sample-data
 
 | File | Isi |
 |---|---|
+| `competitors.geojson` (45) | ATM tiga bank fiktif (A, B, C), mengikuti pola permintaan |
 | `machines.geojson` (62) | jenis ATM/CDM/CRM, lokasi (cabang/off-site), jam operasi, transaksi per hari, porsi setoran, availability 30 hari, status |
 | `branches.geojson` (8) | KC/KCP sebagai konteks |
 | `demand.geojson` (840 heksagon, sisi 600 m) | skor permintaan sintetis 0–100 |
@@ -138,24 +139,24 @@ Push ke main
 
 ## 7. Aksesibilitas dan desain
 
-Tema: **Gelap ala Mapbox**. Peta dasar vektor `dark-v11` penuh layar, panel slate gelap mengambang di kiri (desktop) atau di bawah peta (mobile), aksen biru Mapbox `#4264FB` untuk interaksi.
+Tema: **analisis terang**, mengikuti referensi tata letak alat analisis lokasi: peta dasar vektor `light-v11` penuh, panel **Layers** mengambang (toggle per layer + legenda), tooltip saat hover, kotak pencarian, dan kolom **Widgets** di kanan. Biru Mapbox `#4264FB` untuk interaksi.
 
-| Token | Nilai | Catatan kontras |
+| Token / warna | Nilai | Kontras |
 |---|---|---|
-| Panel | `#0F172A` (95% + blur tipis di desktop) | dasar semua pasangan di bawah |
-| Teks utama / sekunder / muted | `#F1F5F9` / `#CBD5E1` / `#94A3B8` | 12,0:1 / 12,0:1 / 7,0:1 |
-| Aksen (tombol aktif) | `#4264FB`, teks putih | 4,7:1; hover `#314CCD` (6,9:1) |
-| Aksen sebagai teks | `#8DA2FD` | 7,4:1. `#4264FB` tidak dipakai untuk teks (3,8:1) |
-| Border kontrol | `#64748B` | 3,75:1 (non-teks ≥ 3:1) |
-| Rekomendasi | relokasi `#F7894A`, upgrade `#3BC9DB`, tambah unit `#B197FC`, pertahankan `#CBD5E1` | ≥ 7:1 terhadap panel |
+| Teks utama / sekunder / muted | `#111827` / `#4B5563` / `#5B6472` | muted 5,4:1 di `#F3F4F6`, 6,0:1 di putih |
+| Aksen tombol aktif | `#4264FB`, teks putih | 4,7:1; hover `#314CCD` 6,9:1 |
+| Aksen sebagai teks | `#1D4ED8` | 6,7:1 |
+| Border kontrol | `#8B95A3` | 3,0:1 (non-teks) |
+| Pertahankan / Relokasi / Upgrade CRM / Tambah unit | `#0D9488` / `#DC2626` / `#7C3AED` / `#B45309` | ≥ 3,3:1 di putih dan di peta dasar |
+| Kompetitor / garis overlap | `#C026D3` / `#16A34A` | 4,7:1 / 3,3:1 |
 
-- Di peta, titik memakai outline gelap `#0F172A` dan seleksi memakai outline putih, sehingga tetap terbaca di peta dasar gelap maupun citra satelit. Warna tidak pernah jadi satu-satunya sinyal: setiap rekomendasi punya label di legenda, daftar, dan detail.
-- Heksagon permintaan memakai kuning `#FACC15` agar tidak tertukar dengan oranye relokasi; kandidat whitespace biru aksen dengan nomor putih.
-- Kamera peta diberi padding kiri 440 px di desktop, jadi titik yang dipilih tidak tersembunyi di balik panel.
-- Peta (canvas WebGL) tidak bisa dinavigasi titik per titik dengan keyboard; daftar di panel adalah jalur keyboard yang setara.
-- Tekstur grain (≤ 5% putih) hanya di header dan panel.
+- Warna tidak pernah jadi satu-satunya sinyal: setiap layer punya legenda teks di panel Layers, dan tooltip serta daftar menyebut rekomendasinya.
+- Tooltip dirender oleh React dari data yang sudah divalidasi, bukan `Popup.setHTML`.
+- Kotak pencarian punya label tersembunyi untuk pembaca layar; Enter memilih hasil pertama, Escape mengosongkan.
+- Peta (canvas WebGL) tidak bisa dinavigasi titik per titik dengan keyboard; daftar mesin dan kandidat di kolom Widgets adalah jalur keyboard yang setara.
+- Panel Layers default terbuka di desktop dan tertutup di layar kecil agar tidak menutupi peta.
+- Data kompetitor adalah bank fiktif A, B, C dari generator yang sama; file data lama tidak berubah sedikit pun.
 - `prefers-reduced-motion` dihormati untuk pergerakan kamera.
-- Nama aplikasi tetap ATMScope dan logo Mapbox tidak dipakai di UI aplikasi; logo dan atribusi Mapbox hanya ada di peta, sesuai ketentuan.
 
 ## 8. Temuan dan trade-off yang diterima
 
@@ -167,7 +168,7 @@ Tema: **Gelap ala Mapbox**. Peta dasar vektor `dark-v11` penuh layar, panel slat
 | 4 | Outline Jakarta di generator kasar | Hanya untuk menjaga titik contoh di daratan, bukan batas administrasi |
 | 5 | Overlap/whitespace O(n²) di browser | Cukup untuk ratusan mesin; jalur upgrade di §4.3 |
 | 6 | Tanpa token, peta tidak tampil | Ditangani: pesan jelas, daftar dan analisis tetap berjalan |
-| 7 | Akun Mapbox yang dipakai deploy menjawab semua tile raster (satelit, terrain) dengan HTTP 429; tile vektor normal | Peta dasar dipindah ke `dark-v11` (vektor). Satelit bisa diaktifkan lagi dengan mengganti `MAP_DEFAULTS.style` setelah masalah akun selesai |
+| 7 | Akun Mapbox yang dipakai deploy menjawab semua tile raster (satelit, terrain) dengan HTTP 429; tile vektor normal | Peta dasar vektor (`light-v11`). Style raster bisa dicoba lagi lewat `MAP_DEFAULTS.style` setelah masalah akun selesai |
 | 8 | PR Dependabot tidak mendapat secret repo, jadi job preview selalu gagal | Job preview dilewati untuk PR Dependabot; upgrade versi mayor npm diabaikan Dependabot dan dikerjakan manual |
 
 ## 9. Checklist PR

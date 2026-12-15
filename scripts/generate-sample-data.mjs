@@ -150,7 +150,30 @@ const machines = {
   }),
 };
 
-for (const [name, fc] of [["demand", demand], ["branches", branches], ["machines", machines]]) {
+// Competitor ATMs of three fictional banks, generated after everything else so the
+// other files stay byte-identical. They follow demand, not Bank Contoh's own gaps.
+const competitorPoints = [];
+while (competitorPoints.length < 45) {
+  const a = pick(AREAS.map((x) => [x, x[3]]));
+  const lon = a[2] + gauss() * 0.012;
+  const lat = a[1] + gauss() * 0.012;
+  if (!booleanPointInPolygon(point([lon, lat]), studyArea)) continue;
+  competitorPoints.push({ lon, lat });
+}
+const competitors = {
+  type: "FeatureCollection",
+  features: competitorPoints.map((p, i) => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [r5(p.lon), r5(p.lat)] },
+    properties: {
+      id: `CMP-${String(i + 1).padStart(3, "0")}`,
+      brand: pick([["A", 45], ["B", 35], ["C", 20]]),
+      area: nearestArea(p.lon, p.lat),
+    },
+  })),
+};
+
+for (const [name, fc] of [["demand", demand], ["branches", branches], ["machines", machines], ["competitors", competitors]]) {
   writeFileSync(new URL(`${name}.geojson`, OUT), JSON.stringify(fc));
 }
-console.log(`demand cells: ${demand.features.length}, branches: ${branches.features.length}, machines: ${machines.features.length}`);
+console.log(`demand cells: ${demand.features.length}, branches: ${branches.features.length}, machines: ${machines.features.length}, competitors: ${competitors.features.length}`);

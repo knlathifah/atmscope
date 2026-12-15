@@ -1,7 +1,7 @@
 "use client";
 
 import mapboxgl, { type GeoJSONSource, type MapMouseEvent } from "mapbox-gl";
-import type { Feature, FeatureCollection, Point, Polygon } from "geojson";
+import type { Feature, FeatureCollection, LineString, Point, Polygon } from "geojson";
 import { useEffect, useRef, useState } from "react";
 import { MAP_COLORS, MAP_DEFAULTS, REC_COLORS } from "@/lib/config";
 import type { LngLat } from "@/lib/geo";
@@ -9,6 +9,10 @@ import { MapNotice } from "./map-notice";
 
 export type MapMachineProps = { id: string; rec: keyof typeof REC_COLORS };
 export type MapCandidateProps = { id: string; rank: number };
+export type LayerKey = "recommendation" | "overlap" | "branches" | "competitors" | "demand" | "candidates";
+export type LayerVisibility = Record<LayerKey, boolean>;
+export type HoverKind = "machine" | "competitor" | "candidate" | "branch";
+export type HoverInfo = { kind: HoverKind; id: string; x: number; y: number } | null;
 
 type Props = {
   token: string;
@@ -16,28 +20,51 @@ type Props = {
   machines: FeatureCollection<Point, MapMachineProps>;
   branches: FeatureCollection<Point>;
   demand: FeatureCollection<Polygon>;
+  competitors: FeatureCollection<Point>;
+  overlap: FeatureCollection<LineString>;
   candidates: FeatureCollection<Point, MapCandidateProps>;
   selected: { id: string; source: "machines" | "candidates"; coordinates: LngLat } | null;
   ring: Feature<Polygon> | null;
   reach: Feature<Polygon> | null;
+  layers: LayerVisibility;
   onSelect: (id: string) => void;
+  onHover: (hover: HoverInfo) => void;
   messages: { rejectedTitle: string; rejectedBody: string; region: string };
 };
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 const asCollection = (f: Feature | null): FeatureCollection => (f ? { type: "FeatureCollection", features: [f] } : EMPTY);
 
+const LAYER_IDS: Record<LayerKey, string[]> = {
+  recommendation: ["machines"],
+  overlap: ["overlap-line"],
+  branches: ["branches", "branch-labels"],
+  competitors: ["competitors"],
+  demand: ["demand-fill"],
+  candidates: ["candidates", "candidate-labels"],
+};
+
+const HOVERABLE: [string, HoverKind][] = [
+  ["machines", "machine"],
+  ["competitors", "competitor"],
+  ["candidates", "candidate"],
+  ["branches", "branch"],
+];
+
+const SELECTED = ["boolean", ["feature-state", "selected"], false];
+
 export default function MapView(props: Props) {
-  const { token, view, machines, branches, demand, candidates, selected, ring, reach, onSelect, messages } = props;
+  const { token, view, machines, branches, demand, competitors, overlap, candidates, selected, ring, reach, layers } =
+    props;
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
-  const onSelectRef = useRef(onSelect);
+  const handlers = useRef({ onSelect: props.onSelect, onHover: props.onHover });
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    onSelectRef.current = onSelect;
-  }, [onSelect]);
+    handlers.current = { onSelect: props.onSelect, onHover: props.onHover };
+  }, [props.onSelect, props.onHover]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -51,7 +78,7 @@ export default function MapView(props: Props) {
       maxBounds: MAP_DEFAULTS.maxBounds,
     });
     mapRef.current = map;
-    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-left");
     map.addControl(new mapboxgl.ScaleControl({ unit: "metric" }), "bottom-left");
 
     map.on("error", (e) => {
@@ -60,14 +87,8 @@ export default function MapView(props: Props) {
       if (status === 401 || status === 403) setFailed(true);
     });
 
-    // On desktop the panel floats over the left of the map; pad the camera so targets land in the visible part.
-    const syncPadding = () =>
-      map.setPadding({ top: 0, right: 0, bottom: 0, left: window.matchMedia("(min-width: 1024px)").matches ? 440 : 0 });
-    syncPadding();
-    map.on("resize", syncPadding);
-
     map.on("load", () => {
-      for (const id of ["demand", "reach", "ring", "branches", "machines", "candidates"]) {
+      for (const id of ["demand", "reach", "ring", "overlap", "competitors", "branches", "machines", "candidates"]) {
         map.addSource(id, { type: "geojson", data: EMPTY, promoteId: "id" });
       }
 
@@ -77,27 +98,44 @@ export default function MapView(props: Props) {
         source: "demand",
         paint: {
           "fill-color": MAP_COLORS.demand,
-          "fill-opacity": ["interpolate", ["linear"], ["get", "score"], 0, 0, 40, 0.05, 70, 0.25, 100, 0.5],
+          "fill-opacity": ["interpolate", ["linear"], ["get", "score"], 0, 0, 40, 0.04, 70, 0.18, 100, 0.38],
         },
       });
-      map.addLayer({ id: "reach-fill", type: "fill", source: "reach", paint: { "fill-color": MAP_COLORS.highlight, "fill-opacity": 0.12 } });
+      map.addLayer({ id: "reach-fill", type: "fill", source: "reach", paint: { "fill-color": MAP_COLORS.highlight, "fill-opacity": 0.06 } });
       map.addLayer({
         id: "reach-line",
         type: "line",
         source: "reach",
-        paint: { "line-color": MAP_COLORS.highlight, "line-width": 2, "line-dasharray": [3, 2] },
+        paint: { "line-color": MAP_COLORS.highlight, "line-width": 1.5, "line-dasharray": [3, 2] },
       });
       map.addLayer({
         id: "ring-line",
         type: "line",
         source: "ring",
-        paint: { "line-color": MAP_COLORS.highlight, "line-width": 1.5, "line-dasharray": [2, 2] },
+        paint: { "line-color": MAP_COLORS.highlight, "line-width": 1.2, "line-dasharray": [2, 2] },
+      });
+      map.addLayer({
+        id: "overlap-line",
+        type: "line",
+        source: "overlap",
+        paint: { "line-color": MAP_COLORS.overlap, "line-width": 1.2, "line-opacity": 0.85 },
+      });
+      map.addLayer({
+        id: "competitors",
+        type: "circle",
+        source: "competitors",
+        paint: {
+          "circle-radius": 4,
+          "circle-color": MAP_COLORS.competitor,
+          "circle-stroke-color": MAP_COLORS.outline,
+          "circle-stroke-width": 1,
+        },
       });
       map.addLayer({
         id: "branches",
         type: "circle",
         source: "branches",
-        paint: { "circle-radius": 7, "circle-color": MAP_COLORS.outline, "circle-stroke-color": MAP_COLORS.highlight, "circle-stroke-width": 2 },
+        paint: { "circle-radius": 6, "circle-color": "#ffffff", "circle-stroke-color": MAP_COLORS.highlight, "circle-stroke-width": 3 },
       });
       map.addLayer({
         id: "branch-labels",
@@ -110,16 +148,16 @@ export default function MapView(props: Props) {
           "text-offset": [0, 1.3],
           "text-anchor": "top",
         },
-        paint: { "text-color": "#ffffff", "text-halo-color": MAP_COLORS.outline, "text-halo-width": 1.4 },
+        paint: { "text-color": MAP_COLORS.highlight, "text-halo-color": "#ffffff", "text-halo-width": 1.4 },
       });
       map.addLayer({
         id: "machines",
         type: "circle",
         source: "machines",
         paint: {
-          "circle-radius": ["case", ["boolean", ["feature-state", "selected"], false], 8, 5],
-          "circle-stroke-color": ["case", ["boolean", ["feature-state", "selected"], false], MAP_COLORS.highlight, MAP_COLORS.outline],
-          "circle-stroke-width": ["case", ["boolean", ["feature-state", "selected"], false], 2.5, 1.5],
+          "circle-radius": ["case", SELECTED, 8, 5.5],
+          "circle-stroke-color": ["case", SELECTED, MAP_COLORS.highlight, MAP_COLORS.outline],
+          "circle-stroke-width": ["case", SELECTED, 2.5, 1.5],
         },
       });
       map.addLayer({
@@ -127,10 +165,10 @@ export default function MapView(props: Props) {
         type: "circle",
         source: "candidates",
         paint: {
-          "circle-radius": ["case", ["boolean", ["feature-state", "selected"], false], 11, 9],
+          "circle-radius": ["case", SELECTED, 11, 9],
           "circle-color": MAP_COLORS.accent,
-          "circle-stroke-color": MAP_COLORS.highlight,
-          "circle-stroke-width": ["case", ["boolean", ["feature-state", "selected"], false], 3, 1.5],
+          "circle-stroke-color": ["case", SELECTED, MAP_COLORS.highlight, MAP_COLORS.outline],
+          "circle-stroke-width": ["case", SELECTED, 3, 1.5],
         },
       });
       map.addLayer({
@@ -141,12 +179,22 @@ export default function MapView(props: Props) {
         paint: { "text-color": "#ffffff" },
       });
 
+      for (const [layer, kind] of HOVERABLE) {
+        map.on("mousemove", layer, (e: MapMouseEvent) => {
+          const id = e.features?.[0]?.properties?.id;
+          if (typeof id !== "string") return;
+          map.getCanvas().style.cursor = kind === "machine" || kind === "candidate" ? "pointer" : "default";
+          handlers.current.onHover({ kind, id, x: e.point.x, y: e.point.y });
+        });
+        map.on("mouseleave", layer, () => {
+          map.getCanvas().style.cursor = "";
+          handlers.current.onHover(null);
+        });
+      }
       for (const layer of ["machines", "candidates"]) {
-        map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
-        map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
         map.on("click", layer, (e: MapMouseEvent) => {
           const id = e.features?.[0]?.properties?.id;
-          if (typeof id === "string") onSelectRef.current(id);
+          if (typeof id === "string") handlers.current.onSelect(id);
         });
       }
       setReady(true);
@@ -161,17 +209,18 @@ export default function MapView(props: Props) {
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
-    const set = (id: string, data: FeatureCollection) => (map.getSource(id) as GeoJSONSource).setData(data);
-    set("demand", demand);
-    set("branches", branches);
-  }, [ready, demand, branches]);
+    (map.getSource("demand") as GeoJSONSource).setData(demand);
+    (map.getSource("branches") as GeoJSONSource).setData(branches);
+    (map.getSource("competitors") as GeoJSONSource).setData(competitors);
+  }, [ready, demand, branches, competitors]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
     (map.getSource("machines") as GeoJSONSource).setData(machines);
     (map.getSource("candidates") as GeoJSONSource).setData(candidates);
-  }, [ready, machines, candidates]);
+    (map.getSource("overlap") as GeoJSONSource).setData(overlap);
+  }, [ready, machines, candidates, overlap]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -183,17 +232,20 @@ export default function MapView(props: Props) {
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
-    const opp = view === "opportunities";
-    const vis = (show: boolean) => (show ? "visible" : "none");
-    map.setLayoutProperty("demand-fill", "visibility", vis(opp));
-    map.setLayoutProperty("candidates", "visibility", vis(opp));
-    map.setLayoutProperty("candidate-labels", "visibility", vis(opp));
+    for (const [key, ids] of Object.entries(LAYER_IDS) as [LayerKey, string[]][]) {
+      for (const id of ids) map.setLayoutProperty(id, "visibility", layers[key] ? "visible" : "none");
+    }
+  }, [ready, layers]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
     // In Opportunities, existing machines are context only, so they go grey.
     map.setPaintProperty(
       "machines",
       "circle-color",
-      opp
-        ? "#94a3b8"
+      view === "opportunities"
+        ? "#6b7280"
         : ["match", ["get", "rec"], "relocate", REC_COLORS.relocate, "upgrade_crm", REC_COLORS.upgrade_crm, "add_unit", REC_COLORS.add_unit, REC_COLORS.keep],
     );
   }, [ready, view]);
@@ -204,7 +256,7 @@ export default function MapView(props: Props) {
     if (!ready || !map || !selected) return;
     const target = { source: selected.source, id: selected.id };
     map.setFeatureState(target, { selected: true });
-    const camera = { center: selected.coordinates, zoom: Math.max(map.getZoom(), 13.5) };
+    const camera = { center: selected.coordinates, zoom: Math.max(map.getZoom(), 14) };
     if (prefersReducedMotion()) map.jumpTo(camera);
     else map.easeTo({ ...camera, duration: 900 });
     return () => {
@@ -218,9 +270,9 @@ export default function MapView(props: Props) {
     <>
       {/* mapbox-gl.css sets .mapboxgl-map to position: relative, so positioning lives on a wrapper. */}
       <div className="absolute inset-0">
-        <div ref={container} className="h-full w-full" role="region" aria-label={messages.region} />
+        <div ref={container} className="h-full w-full" role="region" aria-label={props.messages.region} />
       </div>
-      {failed && <MapNotice title={messages.rejectedTitle}>{messages.rejectedBody}</MapNotice>}
+      {failed && <MapNotice title={props.messages.rejectedTitle}>{props.messages.rejectedBody}</MapNotice>}
     </>
   );
 }

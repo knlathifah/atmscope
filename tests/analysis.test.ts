@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { analyzeNetwork, findWhitespace, RULES, summarizeCatchment } from "@/lib/analysis";
+import {
+  analyzeNetwork,
+  competitorsInside,
+  countWithin,
+  findWhitespace,
+  overlapLines,
+  RULES,
+  summarizeCatchment,
+} from "@/lib/analysis";
 import type { Branch, DemandCell, Machine } from "@/lib/datasets/schemas";
 import { distanceM } from "@/lib/geo";
 
@@ -115,5 +123,36 @@ describe("summarizeCatchment", () => {
       [cell("h1", 106.8, -6.2, 80), cell("h2", 106.805, -6.2, 40), cell("h3", 107, -6.2, 99)],
     );
     expect(s).toEqual({ machineIds: ["A"], cells: 2, avgScore: 60, peakScore: 80 });
+  });
+});
+
+describe("competitors and overlap lines", () => {
+  const comp = (id: string, lon: number, lat: number) => ({
+    type: "Feature" as const,
+    geometry: { type: "Point" as const, coordinates: [lon, lat] as [number, number] },
+    properties: { id, brand: "A" as const, area: "Test" },
+  });
+
+  it("counts points within a radius", () => {
+    expect(countWithin([106.8, -6.2], [comp("X", 106.801, -6.2), comp("Y", 106.9, -6.2)], 500)).toBe(1);
+  });
+
+  it("counts competitors inside a polygon", () => {
+    const area = {
+      type: "Feature" as const,
+      properties: {},
+      geometry: {
+        type: "Polygon" as const,
+        coordinates: [[[106.79, -6.21], [106.81, -6.21], [106.81, -6.19], [106.79, -6.19], [106.79, -6.21]]],
+      },
+    };
+    expect(competitorsInside(area, [comp("X", 106.8, -6.2), comp("Y", 107, -6.2)])).toBe(1);
+  });
+
+  it("draws one line per neighbouring pair, only between visible machines", () => {
+    const ms = [machine("A", 106.8, -6.2), machine("B", 106.801, -6.2), machine("C", 106.8, -6.201), machine("Z", 106.7, -6.3)];
+    const { insights } = analyzeNetwork(ms);
+    expect(overlapLines(ms, insights).map((l) => `${l.a}-${l.b}`).sort()).toEqual(["A-B", "A-C", "B-C"]);
+    expect(overlapLines(ms.filter((m) => m.properties.id !== "C"), insights).map((l) => `${l.a}-${l.b}`)).toEqual(["A-B"]);
   });
 });

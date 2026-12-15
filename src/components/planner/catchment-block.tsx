@@ -6,14 +6,14 @@ import { ChipGroup } from "./chip-group";
 export type ReachState =
   | { status: "idle" | "loading" | "no-token" }
   | { status: "error"; detail: string }
-  | { status: "ready"; summary: CatchmentSummary };
+  | { status: "ready"; summary: CatchmentSummary & { competitors: number } };
 
 type Props = { walk: WalkMinutes; onWalk: (m: WalkMinutes) => void; reach: ReachState };
 
 export function CatchmentBlock({ walk, onWalk, reach }: Props) {
   const { t, num } = useI18n();
   return (
-    <div className="mt-5 border-t border-line pt-5">
+    <div className="mt-4 border-t border-line pt-4">
       <ChipGroup
         legend={t.catchment.walk}
         value={walk}
@@ -27,9 +27,10 @@ export function CatchmentBlock({ walk, onWalk, reach }: Props) {
         {reach.status === "ready" && (
           <>
             <p className="font-medium">{fmt(t.catchment.title, { n: walk })}</p>
-            <dl className="mt-2 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-line bg-line">
+            <dl className="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line">
               {[
                 [t.catchment.machinesInside, num(reach.summary.machineIds.length)],
+                [t.catchment.competitorsInside, num(reach.summary.competitors)],
                 [t.catchment.avgDemand, num(reach.summary.avgScore)],
                 [t.catchment.peakDemand, num(reach.summary.peakScore)],
               ].map(([k, v]) => (
