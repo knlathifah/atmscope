@@ -26,7 +26,7 @@ export const en = {
     legendTitle: "Legend",
     branch: "Branch (KC/KCP)",
     candidate: "Whitespace candidate",
-    demandScale: "Demand score: lighter is lower, darker is higher",
+    demandScale: "Demand score: fainter is lower, brighter is higher",
     reach: "Walking reach",
   },
   network: {
