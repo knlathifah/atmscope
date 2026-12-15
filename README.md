@@ -2,11 +2,13 @@
 
 ATM network planning on **Mapbox GL JS** and **Next.js**: which machines to keep, relocate, upgrade to CRM, or add a unit to, and where the next machine should go. Deployed to **Vercel** through GitHub Actions, with a preview per pull request and production from `main`.
 
-> All data is generated sample data for a fictional bank ("Bank Contoh") in Jakarta. Demand scores are a synthetic 0–100 index, not population counts.
+> All data is generated sample data for a fictional bank ("Bank Contoh") and three fictional competitors in Jakarta. Demand scores are a synthetic 0–100 index, not population counts.
 
 - **Network:** each machine is scored against the network median and its neighbours within 500 m, with a recommendation and the reasons behind it
 - **Opportunities:** high-demand areas with no machine within about a 5-minute walk, ranked
-- **Walking reach:** 5- or 10-minute isochrones from the Mapbox Isochrone API, with the machines and demand inside
+- **Walking reach:** 5- or 10-minute isochrones from the Mapbox Isochrone API, with the machines, competitors and demand inside
+- **Layers panel:** toggle recommendations, overlap lines (machines within 500 m), branches, competitor ATMs (fictional banks A, B, C) and the demand grid; hover any point for details
+- **Widgets:** recommendation counts that filter the map, machine type and location filters, machines per area
 - **EN/ID:** English on every fresh visit; Indonesian through the header toggle, kept in the URL (`?lang=id`)
 - Shareable state in the URL (`?view=opportunities&sel=C1&walk=10`)
 
@@ -82,6 +84,6 @@ tests/                    schemas, analysis, i18n parity, URL state, isochrone c
 
 ## Design
 
-Mapbox-style dark theme: the `dark-v11` vector basemap full-bleed, a floating slate panel (`#0F172A`), and Mapbox blue `#4264FB` for interaction. Points carry a dark outline and every colour is paired with a text label. Contrast pairs are listed in `docs/CODE_REVIEW.md` §7.
+Light analysis layout: the `light-v11` vector basemap, a floating Layers panel with a legend per layer, hover tooltips, a search box, and a Widgets column on the right. Mapbox blue `#4264FB` marks interaction. Recommendation colours: keep `#0D9488`, relocate `#DC2626`, upgrade to CRM `#2563EB`, add unit `#B45309`; competitors `#C026D3`; overlap lines `#16A34A`. Each is at least 3:1 against white and paired with a text label. Contrast pairs are in `docs/CODE_REVIEW.md` §7.
 
-The UI was first designed for `satellite-streets-v12`, but the Mapbox account behind the deployed token answers every raster tile request (satellite and terrain) with HTTP 429, while vector tiles work. To try satellite again, change `MAP_DEFAULTS.style` in `src/lib/config.ts`; the colours were chosen to work on both.
+The basemap style lives in `MAP_DEFAULTS.style` (`src/lib/config.ts`). Raster styles such as satellite currently return HTTP 429 for the deployed account, so vector styles are used.

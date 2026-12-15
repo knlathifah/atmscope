@@ -1,6 +1,6 @@
 import booleanPointInPolygon from "@turf/boolean-point-in-polygon";
 import type { Feature, MultiPolygon, Polygon } from "geojson";
-import type { Branch, DemandCell, Machine } from "./datasets/schemas";
+import type { Branch, Competitor, DemandCell, Machine } from "./datasets/schemas";
 import { distanceM, median, type LngLat } from "./geo";
 
 // Thresholds are product decisions, kept in one place so the UI can show them and tests can pin them.
@@ -136,4 +136,30 @@ export function summarizeCatchment(
     avgScore: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0,
     peakScore: scores.length ? Math.max(...scores) : 0,
   };
+}
+
+type Located = { geometry: { coordinates: LngLat } };
+
+export function countWithin(from: LngLat, points: readonly Located[], radiusM: number): number {
+  return points.reduce((n, p) => n + (distanceM(from, p.geometry.coordinates) <= radiusM ? 1 : 0), 0);
+}
+
+export function competitorsInside(area: Feature<Polygon | MultiPolygon>, competitors: readonly Competitor[]): number {
+  return competitors.filter((c) => booleanPointInPolygon(c.geometry.coordinates, area)).length;
+}
+
+export type OverlapLine = { a: string; b: string; coordinates: [LngLat, LngLat] };
+
+// One line per pair of machines within the overlap radius; only pairs where both ends are in `machines`.
+export function overlapLines(machines: readonly Machine[], insights: Map<string, MachineInsight>): OverlapLine[] {
+  const byId = new Map(machines.map((m) => [m.properties.id, m]));
+  const lines: OverlapLine[] = [];
+  for (const m of machines) {
+    for (const nId of insights.get(m.properties.id)?.neighbours ?? []) {
+      const n = byId.get(nId);
+      if (!n || m.properties.id > nId) continue;
+      lines.push({ a: m.properties.id, b: nId, coordinates: [m.geometry.coordinates, n.geometry.coordinates] });
+    }
+  }
+  return lines;
 }

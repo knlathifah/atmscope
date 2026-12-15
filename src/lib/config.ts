@@ -12,7 +12,7 @@ export function getMapboxConfig(raw = process.env.NEXT_PUBLIC_MAPBOX_TOKEN): Map
 }
 
 export const MAP_DEFAULTS = {
-  style: "mapbox://styles/mapbox/dark-v11",
+  style: "mapbox://styles/mapbox/light-v11",
   center: [106.83, -6.215] as [number, number],
   zoom: 10.6,
   minZoom: 9,
@@ -22,18 +22,20 @@ export const MAP_DEFAULTS = {
   ] as [[number, number], [number, number]],
 };
 
-// Recommendation colours. Every use is paired with a text label; colour is never the only signal.
+// Recommendation colours, checked at >= 3:1 against white and the light basemap.
+// Every use is paired with a text label; colour is never the only signal.
 export const REC_COLORS = {
-  relocate: "#f7894a",
-  upgrade_crm: "#3bc9db",
-  add_unit: "#b197fc",
-  keep: "#cbd5e1",
+  relocate: "#dc2626",
+  upgrade_crm: "#2563eb",
+  add_unit: "#b45309",
+  keep: "#0d9488",
 } as const;
 
-// Map-only colours, picked to stay readable on the dark vector basemap.
 export const MAP_COLORS = {
   accent: "#4264fb",
-  outline: "#0f172a",
-  highlight: "#ffffff",
-  demand: "#facc15",
+  outline: "#ffffff",
+  highlight: "#111827",
+  demand: "#4264fb",
+  overlap: "#16a34a",
+  competitor: "#c026d3",
 } as const;

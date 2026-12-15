@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { branchCollection, demandCollection, machineCollection } from "@/lib/datasets/schemas";
+import { branchCollection, competitorCollection, demandCollection, machineCollection } from "@/lib/datasets/schemas";
 
 const load = (n: string) => JSON.parse(readFileSync(`public/data/${n}.geojson`, "utf8"));
 
@@ -9,6 +9,7 @@ describe("sample data", () => {
     expect(machineCollection.safeParse(load("machines")).success).toBe(true);
     expect(branchCollection.safeParse(load("branches")).success).toBe(true);
     expect(demandCollection.safeParse(load("demand")).success).toBe(true);
+    expect(competitorCollection.safeParse(load("competitors")).success).toBe(true);
   });
 
   it("rejects points outside the study area", () => {

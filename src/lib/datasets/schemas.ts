@@ -70,6 +70,25 @@ export const demandCollection = z.object({
     .max(50000),
 });
 
+export const COMPETITOR_BRANDS = ["A", "B", "C"] as const;
+
+export const competitorCollection = z
+  .object({
+    type: z.literal("FeatureCollection"),
+    features: z
+      .array(
+        z.object({
+          type: z.literal("Feature"),
+          geometry: pointGeometry,
+          properties: z.object({ id, brand: z.enum(COMPETITOR_BRANDS), area }),
+        }),
+      )
+      .max(20000),
+  })
+  .refine(uniqueIds, { message: "Duplicate competitor id" });
+
+export type CompetitorCollection = z.infer<typeof competitorCollection>;
+export type Competitor = CompetitorCollection["features"][number];
 export type MachineCollection = z.infer<typeof machineCollection>;
 export type Machine = MachineCollection["features"][number];
 export type MachineType = (typeof MACHINE_TYPES)[number];
