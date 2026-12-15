@@ -216,7 +216,10 @@ export default function MapView(props: Props) {
 
   return (
     <>
-      <div ref={container} className="absolute inset-0" role="region" aria-label={messages.region} />
+      {/* mapbox-gl.css sets .mapboxgl-map to position: relative, so positioning lives on a wrapper. */}
+      <div className="absolute inset-0">
+        <div ref={container} className="h-full w-full" role="region" aria-label={messages.region} />
+      </div>
       {failed && <MapNotice title={messages.rejectedTitle}>{messages.rejectedBody}</MapNotice>}
     </>
   );
