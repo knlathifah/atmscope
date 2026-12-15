@@ -12,7 +12,7 @@ export function getMapboxConfig(raw = process.env.NEXT_PUBLIC_MAPBOX_TOKEN): Map
 }
 
 export const MAP_DEFAULTS = {
-  style: "mapbox://styles/mapbox/satellite-streets-v12",
+  style: "mapbox://styles/mapbox/dark-v11",
   center: [106.83, -6.215] as [number, number],
   zoom: 10.6,
   minZoom: 9,
@@ -30,7 +30,7 @@ export const REC_COLORS = {
   keep: "#cbd5e1",
 } as const;
 
-// Map-only colours, picked to stay readable on satellite imagery.
+// Map-only colours, picked to stay readable on the dark vector basemap.
 export const MAP_COLORS = {
   accent: "#4264fb",
   outline: "#0f172a",

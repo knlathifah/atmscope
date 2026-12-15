@@ -138,7 +138,7 @@ Push ke main
 
 ## 7. Aksesibilitas dan desain
 
-Tema: **Satelit ala Mapbox**. Peta dasar `satellite-streets-v12` penuh layar, panel slate gelap mengambang di kiri (desktop) atau di bawah peta (mobile), aksen biru Mapbox `#4264FB` untuk interaksi.
+Tema: **Gelap ala Mapbox**. Peta dasar vektor `dark-v11` penuh layar, panel slate gelap mengambang di kiri (desktop) atau di bawah peta (mobile), aksen biru Mapbox `#4264FB` untuk interaksi.
 
 | Token | Nilai | Catatan kontras |
 |---|---|---|
@@ -149,7 +149,7 @@ Tema: **Satelit ala Mapbox**. Peta dasar `satellite-streets-v12` penuh layar, pa
 | Border kontrol | `#64748B` | 3,75:1 (non-teks ≥ 3:1) |
 | Rekomendasi | relokasi `#F7894A`, upgrade `#3BC9DB`, tambah unit `#B197FC`, pertahankan `#CBD5E1` | ≥ 7:1 terhadap panel |
 
-- Di peta, titik memakai outline gelap `#0F172A` dan seleksi memakai outline putih, karena citra satelit bisa terang atau gelap. Warna tidak pernah jadi satu-satunya sinyal: setiap rekomendasi punya label di legenda, daftar, dan detail.
+- Di peta, titik memakai outline gelap `#0F172A` dan seleksi memakai outline putih, sehingga tetap terbaca di peta dasar gelap maupun citra satelit. Warna tidak pernah jadi satu-satunya sinyal: setiap rekomendasi punya label di legenda, daftar, dan detail.
 - Heksagon permintaan memakai kuning `#FACC15` agar tidak tertukar dengan oranye relokasi; kandidat whitespace biru aksen dengan nomor putih.
 - Kamera peta diberi padding kiri 440 px di desktop, jadi titik yang dipilih tidak tersembunyi di balik panel.
 - Peta (canvas WebGL) tidak bisa dinavigasi titik per titik dengan keyboard; daftar di panel adalah jalur keyboard yang setara.
@@ -167,6 +167,8 @@ Tema: **Satelit ala Mapbox**. Peta dasar `satellite-streets-v12` penuh layar, pa
 | 4 | Outline Jakarta di generator kasar | Hanya untuk menjaga titik contoh di daratan, bukan batas administrasi |
 | 5 | Overlap/whitespace O(n²) di browser | Cukup untuk ratusan mesin; jalur upgrade di §4.3 |
 | 6 | Tanpa token, peta tidak tampil | Ditangani: pesan jelas, daftar dan analisis tetap berjalan |
+| 7 | Akun Mapbox yang dipakai deploy menjawab semua tile raster (satelit, terrain) dengan HTTP 429; tile vektor normal | Peta dasar dipindah ke `dark-v11` (vektor). Satelit bisa diaktifkan lagi dengan mengganti `MAP_DEFAULTS.style` setelah masalah akun selesai |
+| 8 | PR Dependabot tidak mendapat secret repo, jadi job preview selalu gagal | Job preview dilewati untuk PR Dependabot; upgrade versi mayor npm diabaikan Dependabot dan dikerjakan manual |
 
 ## 9. Checklist PR
 
@@ -185,4 +187,4 @@ Tema: **Satelit ala Mapbox**. Peta dasar `satellite-streets-v12` penuh layar, pa
 - `npm audit`: 0 kerentanan
 - `actionlint`: lulus
 - UI dicek di 1440 px dan 390 px (EN dan ID), tanpa scroll horizontal, tanpa error console
-- Peta Mapbox sendiri belum bisa dirender di lingkungan pengujian karena tidak ada token; keterbacaan warna titik di atas citra satelit, heksagon, dan isochrone perlu dicek sekali di deploy preview pertama
+- Peta dicek di deploy preview dan production Vercel: titik, heksagon, kandidat, cincin 500 m, dan jangkauan jalan kaki (Isochrone API) tampil

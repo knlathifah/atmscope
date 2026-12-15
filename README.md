@@ -82,4 +82,6 @@ tests/                    schemas, analysis, i18n parity, URL state, isochrone c
 
 ## Design
 
-Mapbox-style satellite theme: `satellite-streets-v12` full-bleed, a floating slate panel (`#0F172A`), and Mapbox blue `#4264FB` for interaction. On satellite imagery, real buildings show at a glance, which helps judge a site. Points carry a dark outline so they read on both light and dark imagery, and every colour is paired with a text label. Contrast pairs are listed in `docs/CODE_REVIEW.md` §7.
+Mapbox-style dark theme: the `dark-v11` vector basemap full-bleed, a floating slate panel (`#0F172A`), and Mapbox blue `#4264FB` for interaction. Points carry a dark outline and every colour is paired with a text label. Contrast pairs are listed in `docs/CODE_REVIEW.md` §7.
+
+The UI was first designed for `satellite-streets-v12`, but the Mapbox account behind the deployed token answers every raster tile request (satellite and terrain) with HTTP 429, while vector tiles work. To try satellite again, change `MAP_DEFAULTS.style` in `src/lib/config.ts`; the colours were chosen to work on both.

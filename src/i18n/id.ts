@@ -28,7 +28,7 @@ export const id: Dictionary = {
     legendTitle: "Legenda",
     branch: "Kantor cabang (KC/KCP)",
     candidate: "Kandidat whitespace",
-    demandScale: "Skor permintaan: makin terang makin rendah, makin gelap makin tinggi",
+    demandScale: "Skor permintaan: makin pudar makin rendah, makin terang makin tinggi",
     reach: "Jangkauan jalan kaki",
   },
   network: {
