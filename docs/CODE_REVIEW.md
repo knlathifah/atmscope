@@ -147,7 +147,7 @@ Tema: **analisis terang**, mengikuti referensi tata letak alat analisis lokasi: 
 | Aksen tombol aktif | `#4264FB`, teks putih | 4,7:1; hover `#314CCD` 6,9:1 |
 | Aksen sebagai teks | `#1D4ED8` | 6,7:1 |
 | Border kontrol | `#8B95A3` | 3,0:1 (non-teks) |
-| Pertahankan / Relokasi / Upgrade CRM / Tambah unit | `#0D9488` / `#DC2626` / `#7C3AED` / `#B45309` | ≥ 3,3:1 di putih dan di peta dasar |
+| Pertahankan / Relokasi / Upgrade CRM / Tambah unit | `#0D9488` / `#DC2626` / `#2563EB` / `#B45309` | ≥ 3,3:1 di putih dan di peta dasar |
 | Kompetitor / garis overlap | `#C026D3` / `#16A34A` | 4,7:1 / 3,3:1 |
 
 - Warna tidak pernah jadi satu-satunya sinyal: setiap layer punya legenda teks di panel Layers, dan tooltip serta daftar menyebut rekomendasinya.

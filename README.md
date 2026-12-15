@@ -84,6 +84,6 @@ tests/                    schemas, analysis, i18n parity, URL state, isochrone c
 
 ## Design
 
-Light analysis layout: the `light-v11` vector basemap, a floating Layers panel with a legend per layer, hover tooltips, a search box, and a Widgets column on the right. Mapbox blue `#4264FB` marks interaction. Recommendation colours: keep `#0D9488`, relocate `#DC2626`, upgrade to CRM `#7C3AED`, add unit `#B45309`; competitors `#C026D3`; overlap lines `#16A34A`. Each is at least 3:1 against white and paired with a text label. Contrast pairs are in `docs/CODE_REVIEW.md` §7.
+Light analysis layout: the `light-v11` vector basemap, a floating Layers panel with a legend per layer, hover tooltips, a search box, and a Widgets column on the right. Mapbox blue `#4264FB` marks interaction. Recommendation colours: keep `#0D9488`, relocate `#DC2626`, upgrade to CRM `#2563EB`, add unit `#B45309`; competitors `#C026D3`; overlap lines `#16A34A`. Each is at least 3:1 against white and paired with a text label. Contrast pairs are in `docs/CODE_REVIEW.md` §7.
 
 The basemap style lives in `MAP_DEFAULTS.style` (`src/lib/config.ts`). Raster styles such as satellite currently return HTTP 429 for the deployed account, so vector styles are used.

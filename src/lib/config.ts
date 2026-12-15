@@ -26,7 +26,7 @@ export const MAP_DEFAULTS = {
 // Every use is paired with a text label; colour is never the only signal.
 export const REC_COLORS = {
   relocate: "#dc2626",
-  upgrade_crm: "#7c3aed",
+  upgrade_crm: "#2563eb",
   add_unit: "#b45309",
   keep: "#0d9488",
 } as const;
