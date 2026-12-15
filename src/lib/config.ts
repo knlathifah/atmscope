@@ -2,8 +2,11 @@ export type MapboxConfig =
   | { ok: true; token: string }
   | { ok: false; reason: "missing" | "secret-token" | "malformed" };
 
-// NEXT_PUBLIC_* is inlined at build time, so it must be read through the literal name.
-export function getMapboxConfig(raw = process.env.NEXT_PUBLIC_MAPBOX_TOKEN): MapboxConfig {
+// Next.js inlines NEXT_PUBLIC_* only for a plain `process.env.NAME` expression; inside a default
+// parameter it was left as a runtime lookup and came out undefined in the browser.
+const BUILD_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+
+export function getMapboxConfig(raw: string | undefined = BUILD_TOKEN): MapboxConfig {
   const token = raw?.trim();
   if (!token) return { ok: false, reason: "missing" };
   if (token.startsWith("sk.")) return { ok: false, reason: "secret-token" };
